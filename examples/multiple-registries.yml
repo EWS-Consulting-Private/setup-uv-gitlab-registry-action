@@ -1,0 +1,38 @@
+name: Multiple Registries
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: astral-sh/setup-uv@v7
+        with:
+          enable-cache: true
+      
+      - run: uv python install 3.12
+      
+      # Public GitLab packages
+      - uses: EWS-Consulting/setup-uv-gitlab-registry-action@v1
+        with:
+          token: ${{ vars.PUBLIC_GITLAB_TOKEN }}
+          project-id: '75984310'
+          index-name: 'gitlab-public'
+      
+      # Internal/self-hosted GitLab packages
+      - uses: EWS-Consulting/setup-uv-gitlab-registry-action@v1
+        with:
+          token: ${{ secrets.INTERNAL_GITLAB_TOKEN }}
+          project-id: '12345'
+          gitlab-url: 'https://gitlab.internal.company.com'
+          index-name: 'gitlab-internal'
+      
+      - name: Install dependencies
+        run: uv sync
+      
+      - name: Run tests
+        run: uv run pytest

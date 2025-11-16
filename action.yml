@@ -1,0 +1,139 @@
+name: 'Setup uv with GitLab Package Registry'
+description: 'Configure uv to install packages from GitLab Package Registry using PyPI protocol'
+author: 'EWS Consulting'
+
+branding:
+  icon: 'package'
+  color: 'orange'
+
+inputs:
+  token:
+    description: 'GitLab Personal Access Token or Project Access Token with read_api scope'
+    required: true
+  
+  gitlab-url:
+    description: 'GitLab instance URL (default: https://gitlab.com)'
+    required: false
+    default: 'https://gitlab.com'
+  
+  project-id:
+    description: 'GitLab project ID containing the package registry'
+    required: true
+  
+  index-name:
+    description: 'Name for the package index in uv.toml (default: gitlab)'
+    required: false
+    default: 'gitlab'
+  
+  set-as-default:
+    description: 'Set this index as the default for uv (default: false)'
+    required: false
+    default: 'false'
+  
+  explicit:
+    description: 'Only use this index when explicitly specified (default: false, meaning it will be checked for all packages)'
+    required: false
+    default: 'false'
+  
+  install-uv:
+    description: 'Install uv if not already present (default: false, assumes uv is already installed)'
+    required: false
+    default: 'false'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Install uv (if requested)
+      if: inputs.install-uv == 'true'
+      shell: bash
+      run: |
+        if ! command -v uv &> /dev/null; then
+          echo "📦 Installing uv..."
+          curl -LsSf https://astral.sh/uv/install.sh | sh
+          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+        else
+          echo "✅ uv already installed"
+        fi
+
+    - name: Configure GitLab credentials
+      shell: bash
+      env:
+        GITLAB_TOKEN: ${{ inputs.token }}
+        GITLAB_URL: ${{ inputs.gitlab-url }}
+        PROJECT_ID: ${{ inputs.project-id }}
+        INDEX_NAME: ${{ inputs.index-name }}
+        SET_DEFAULT: ${{ inputs.set-as-default }}
+        EXPLICIT: ${{ inputs.explicit }}
+      run: |
+        if [ -z "$GITLAB_TOKEN" ]; then
+          echo "❌ ERROR: GitLab token is empty!"
+          exit 1
+        fi
+        
+        if [ -z "$PROJECT_ID" ]; then
+          echo "❌ ERROR: GitLab project ID is required!"
+          exit 1
+        fi
+        
+        echo "🔐 Configuring GitLab Package Registry authentication..."
+        
+        # Extract hostname from GitLab URL
+        GITLAB_HOST=$(echo "$GITLAB_URL" | sed -E 's|https?://||' | sed 's|/$||')
+        
+        # Create .netrc for HTTP basic auth (used by uv for package downloads)
+        if [ -f ~/.netrc ]; then
+          echo "⚠️  Appending to existing ~/.netrc"
+        fi
+        
+        cat >> ~/.netrc <<EOF
+        machine ${GITLAB_HOST}
+        login __token__
+        password ${GITLAB_TOKEN}
+        EOF
+        chmod 600 ~/.netrc
+        
+        echo "✅ Created .netrc for ${GITLAB_HOST}"
+        
+        # Configure uv index
+        mkdir -p ~/.config/uv/
+        
+        # Determine index settings
+        if [ "$SET_DEFAULT" = "true" ]; then
+          DEFAULT_FLAG="true"
+        else
+          DEFAULT_FLAG="false"
+        fi
+        
+        # Create or append to uv.toml
+        UV_CONFIG=~/.config/uv/uv.toml
+        
+        if [ -f "$UV_CONFIG" ]; then
+          echo "⚠️  Appending index to existing uv.toml"
+        fi
+        
+        # Write index configuration
+        {
+          echo ""
+          echo "[[index]]"
+          echo "name = \"${INDEX_NAME}\""
+          echo "url = \"${GITLAB_URL}/api/v4/projects/${PROJECT_ID}/packages/pypi/simple\""
+          echo "default = ${DEFAULT_FLAG}"
+          echo "explicit = ${EXPLICIT}"
+          echo "authenticate = \"always\""
+          echo "ignore-error-codes = [403]"
+        } >> "$UV_CONFIG"
+        
+        echo "✅ Configured uv index: ${INDEX_NAME}"
+        echo "   URL: ${GITLAB_URL}/api/v4/projects/${PROJECT_ID}/packages/pypi/simple"
+        echo "   Default: ${DEFAULT_FLAG}"
+        echo "   Explicit: ${EXPLICIT}"
+        
+        # Verify configuration
+        echo ""
+        echo "📋 Current uv configuration:"
+        if command -v uv &> /dev/null; then
+          uv --version || true
+        fi
+        
+        echo ""
+        echo "✅ GitLab Package Registry setup complete!"

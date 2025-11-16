@@ -1,0 +1,174 @@
+name: Test Action
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test-basic:
+    name: Test basic setup
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: astral-sh/setup-uv@v7
+      
+      - name: Test action
+        uses: ./
+        with:
+          token: ${{ vars.GITLAB_API_READ_TOKEN || 'test-token' }}
+          project-id: '75984310'
+      
+      - name: Verify .netrc created
+        run: |
+          if [ ! -f ~/.netrc ]; then
+            echo "ERROR: .netrc not created"
+            exit 1
+          fi
+          echo "✅ .netrc exists"
+          
+          if ! grep -q "machine gitlab.com" ~/.netrc; then
+            echo "ERROR: .netrc doesn't contain gitlab.com"
+            exit 1
+          fi
+          echo "✅ .netrc contains gitlab.com"
+      
+      - name: Verify uv.toml created
+        run: |
+          if [ ! -f ~/.config/uv/uv.toml ]; then
+            echo "ERROR: uv.toml not created"
+            exit 1
+          fi
+          echo "✅ uv.toml exists"
+          
+          if ! grep -q "name = \"gitlab\"" ~/.config/uv/uv.toml; then
+            echo "ERROR: uv.toml doesn't contain gitlab index"
+            exit 1
+          fi
+          echo "✅ uv.toml contains gitlab index"
+          
+          cat ~/.config/uv/uv.toml
+
+  test-custom-settings:
+    name: Test custom settings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: astral-sh/setup-uv@v7
+      
+      - name: Test action with custom settings
+        uses: ./
+        with:
+          token: ${{ vars.GITLAB_API_READ_TOKEN || 'test-token' }}
+          project-id: '12345'
+          gitlab-url: 'https://gitlab.example.com'
+          index-name: 'custom-index'
+          set-as-default: 'true'
+          explicit: 'true'
+      
+      - name: Verify configuration
+        run: |
+          echo "=== .netrc ==="
+          if grep -q "machine gitlab.example.com" ~/.netrc; then
+            echo "✅ Custom GitLab URL configured"
+          else
+            echo "ERROR: Custom URL not in .netrc"
+            exit 1
+          fi
+          
+          echo "=== uv.toml ==="
+          cat ~/.config/uv/uv.toml
+          
+          if grep -q "name = \"custom-index\"" ~/.config/uv/uv.toml; then
+            echo "✅ Custom index name configured"
+          else
+            echo "ERROR: Custom index name not found"
+            exit 1
+          fi
+          
+          if grep -q "default = true" ~/.config/uv/uv.toml; then
+            echo "✅ Default flag set"
+          else
+            echo "ERROR: Default flag not set"
+            exit 1
+          fi
+
+  test-install-uv:
+    name: Test uv installation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - name: Test action with uv installation
+        uses: ./
+        with:
+          token: 'test-token'
+          project-id: '75984310'
+          install-uv: 'true'
+      
+      - name: Verify uv installed
+        run: |
+          if ! command -v uv &> /dev/null; then
+            echo "ERROR: uv not installed"
+            exit 1
+          fi
+          echo "✅ uv is installed"
+          uv --version
+
+  test-multiple-registries:
+    name: Test multiple registries
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      
+      - uses: astral-sh/setup-uv@v7
+      
+      - name: Setup first registry
+        uses: ./
+        with:
+          token: 'token1'
+          project-id: '11111'
+          index-name: 'registry1'
+      
+      - name: Setup second registry
+        uses: ./
+        with:
+          token: 'token2'
+          project-id: '22222'
+          gitlab-url: 'https://gitlab2.example.com'
+          index-name: 'registry2'
+      
+      - name: Verify both registries configured
+        run: |
+          echo "=== .netrc ==="
+          cat ~/.netrc
+          
+          if ! grep -q "machine gitlab.com" ~/.netrc; then
+            echo "ERROR: First registry not in .netrc"
+            exit 1
+          fi
+          
+          if ! grep -q "machine gitlab2.example.com" ~/.netrc; then
+            echo "ERROR: Second registry not in .netrc"
+            exit 1
+          fi
+          
+          echo "✅ Both registries in .netrc"
+          
+          echo "=== uv.toml ==="
+          cat ~/.config/uv/uv.toml
+          
+          if ! grep -q "name = \"registry1\"" ~/.config/uv/uv.toml; then
+            echo "ERROR: First index not in uv.toml"
+            exit 1
+          fi
+          
+          if ! grep -q "name = \"registry2\"" ~/.config/uv/uv.toml; then
+            echo "ERROR: Second index not in uv.toml"
+            exit 1
+          fi
+          
+          echo "✅ Both indices in uv.toml"
