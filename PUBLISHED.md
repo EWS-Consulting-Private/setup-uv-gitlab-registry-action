@@ -1,8 +1,8 @@
 # ✅ Published: setup-uv-gitlab-registry-action v1.0.0
 
-**Repository:** https://github.com/EWS-Consulting-Private/setup-uv-gitlab-registry-action
+**Repository:** https://github.com/EWS-Consulting-Public/setup-uv-gitlab-registry-action
 
-**Release:** https://github.com/EWS-Consulting-Private/setup-uv-gitlab-registry-action/releases/tag/v1.0.0
+**Release:** https://github.com/EWS-Consulting-Public/setup-uv-gitlab-registry-action/releases/tag/v1.0.0
 
 ## 🎯 What You Can Do Now
 
@@ -19,7 +19,7 @@ Replace the local action with the published version:
 
 **After:**
 ```yaml
-- uses: EWS-Consulting-Private/setup-uv-gitlab-registry-action@v1
+- uses: EWS-Consulting-Public/setup-uv-gitlab-registry-action@v1
   with:
     token: ${{ vars.GITLAB_API_READ_TOKEN }}
     project-id: '75984310'
@@ -45,7 +45,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v7
       
-      - uses: EWS-Consulting-Private/setup-uv-gitlab-registry-action@v1
+      - uses: EWS-Consulting-Public/setup-uv-gitlab-registry-action@v1
         with:
           token: ${{ vars.GITLAB_API_READ_TOKEN }}
           project-id: '75984310'

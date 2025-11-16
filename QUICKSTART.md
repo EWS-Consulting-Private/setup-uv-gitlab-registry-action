@@ -51,7 +51,7 @@ jobs:
       
       - uses: astral-sh/setup-uv@v7
       
-      - uses: EWS-Consulting/setup-uv-gitlab-registry-action@v1
+      - uses: EWS-Consulting-Public/setup-uv-gitlab-registry-action@v1
         with:
           token: ${{ vars.GITLAB_API_READ_TOKEN }}
           project-id: 'YOUR_PROJECT_ID'  # Replace with your project ID

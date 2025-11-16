@@ -21,7 +21,7 @@ jobs:
       - run: uv python install 3.12
       
       # Setup both read (for dependencies) and write (for publishing) access
-      - uses: EWS-Consulting-Private/setup-uv-gitlab-registry-action@v1
+      - uses: EWS-Consulting-Public/setup-uv-gitlab-registry-action@v1
         with:
           token: ${{ vars.GITLAB_API_READ_TOKEN }}
           upload-token: ${{ secrets.GITLAB_API_TOKEN }}

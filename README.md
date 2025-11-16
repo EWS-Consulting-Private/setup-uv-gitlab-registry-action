@@ -19,7 +19,7 @@ work with GitLab's PyPI-compatible package registry.
 ```yaml
 - uses: astral-sh/setup-uv@v7 # Install uv first
 
-- uses: EWS-Consulting-Private/setup-uv-gitlab-registry-action@v1
+- uses: EWS-Consulting-Public/setup-uv-gitlab-registry-action@v1
   with:
     token: ${{ vars.GITLAB_API_READ_TOKEN }}
     project-id: '75984310' # Your GitLab project ID
@@ -66,7 +66,7 @@ jobs:
         with:
           enable-cache: true
       
-      - uses: EWS-Consulting-Private/setup-uv-gitlab-registry-action@v1
+      - uses: EWS-Consulting-Public/setup-uv-gitlab-registry-action@v1
         with:
           token: ${{ vars.GITLAB_API_READ_TOKEN }}
           project-id: '75984310'
@@ -78,7 +78,7 @@ jobs:
 ### Self-Hosted GitLab
 
 ```yaml
-- uses: EWS-Consulting-Private/setup-uv-gitlab-registry-action@v1
+- uses: EWS-Consulting-Public/setup-uv-gitlab-registry-action@v1
   with:
     token: ${{ secrets.GITLAB_TOKEN }}
     project-id: '12345'
@@ -89,13 +89,13 @@ jobs:
 ### Multiple Registries
 
 ```yaml
-- uses: EWS-Consulting-Private/setup-uv-gitlab-registry-action@v1
+- uses: EWS-Consulting-Public/setup-uv-gitlab-registry-action@v1
   with:
     token: ${{ vars.PUBLIC_GITLAB_TOKEN }}
     project-id: '75984310'
     index-name: 'gitlab-public'
 
-- uses: EWS-Consulting-Private/setup-uv-gitlab-registry-action@v1
+- uses: EWS-Consulting-Public/setup-uv-gitlab-registry-action@v1
   with:
     token: ${{ secrets.INTERNAL_GITLAB_TOKEN }}
     project-id: '12345'
@@ -106,7 +106,7 @@ jobs:
 ### Set as Default Index
 
 ```yaml
-- uses: EWS-Consulting-Private/setup-uv-gitlab-registry-action@v1
+- uses: EWS-Consulting-Public/setup-uv-gitlab-registry-action@v1
   with:
     token: ${{ vars.GITLAB_API_READ_TOKEN }}
     project-id: '75984310'
@@ -116,7 +116,7 @@ jobs:
 ### Install uv Automatically
 
 ```yaml
-- uses: EWS-Consulting-Private/setup-uv-gitlab-registry-action@v1
+- uses: EWS-Consulting-Public/setup-uv-gitlab-registry-action@v1
   with:
     token: ${{ vars.GITLAB_API_READ_TOKEN }}
     project-id: '75984310'
@@ -126,7 +126,7 @@ jobs:
 ### Publishing Packages (with upload-token)
 
 ```yaml
-- uses: EWS-Consulting-Private/setup-uv-gitlab-registry-action@v1
+- uses: EWS-Consulting-Public/setup-uv-gitlab-registry-action@v1
   with:
     token: ${{ vars.GITLAB_API_READ_TOKEN }}  # For installing dependencies
     upload-token: ${{ secrets.GITLAB_API_TOKEN }}  # For publishing packages
@@ -263,7 +263,7 @@ jobs:
       
       - run: uv python install ${{ matrix.python-version }}
       
-      - uses: EWS-Consulting-Private/setup-uv-gitlab-registry-action@v1
+      - uses: EWS-Consulting-Public/setup-uv-gitlab-registry-action@v1
         with:
           token: ${{ vars.GITLAB_API_READ_TOKEN }}
           project-id: '75984310'

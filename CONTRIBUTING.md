@@ -6,7 +6,7 @@ Thank you for your interest in contributing!
 
 ```bash
 # Clone the repository
-git clone https://github.com/EWS-Consulting/setup-uv-gitlab-registry-action.git
+git clone https://github.com/EWS-Consulting-Public/setup-uv-gitlab-registry-action.git
 cd setup-uv-gitlab-registry-action
 
 # Test locally (requires act or GitHub Actions)
