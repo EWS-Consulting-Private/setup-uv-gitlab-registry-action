@@ -38,13 +38,14 @@ work with GitLab's PyPI-compatible package registry.
 
 ### Optional
 
-| Input            | Description                                | Default              |
-| ---------------- | ------------------------------------------ | -------------------- |
-| `gitlab-url`     | GitLab instance URL                        | `https://gitlab.com` |
-| `index-name`     | Name for the package index in uv.toml     | `gitlab`             |
-| `set-as-default` | Set this index as the default for uv       | `false`              |
-| `explicit`       | Only use when explicitly specified         | `false`              |
-| `install-uv`     | Install uv if not already present          | `false`              |
+| Input            | Description                                          | Default              |
+| ---------------- | ---------------------------------------------------- | -------------------- |
+| `upload-token`   | GitLab token with write access (for publishing)     | `''` (not set)       |
+| `gitlab-url`     | GitLab instance URL                                  | `https://gitlab.com` |
+| `index-name`     | Name for the package index in uv.toml               | `gitlab`             |
+| `set-as-default` | Set this index as the default for uv                 | `false`              |
+| `explicit`       | Only use when explicitly specified                   | `false`              |
+| `install-uv`     | Install uv if not already present                    | `false`              |
 
 ## Usage Examples
 
@@ -117,6 +118,25 @@ jobs:
 ```yaml
 - uses: EWS-Consulting-Private/setup-uv-gitlab-registry-action@v1
   with:
+    token: ${{ vars.GITLAB_API_READ_TOKEN }}
+    project-id: '75984310'
+    install-uv: true  # Install uv if not present
+```
+
+### Publishing Packages (with upload-token)
+
+```yaml
+- uses: EWS-Consulting-Private/setup-uv-gitlab-registry-action@v1
+  with:
+    token: ${{ vars.GITLAB_API_READ_TOKEN }}  # For installing dependencies
+    upload-token: ${{ secrets.GITLAB_API_TOKEN }}  # For publishing packages
+    project-id: '75984310'
+
+- run: uv build
+- run: uvx twine upload --repository gitlab dist/*
+```
+
+**Note:** The `upload-token` requires a token with `api` or `write_repository` scope (not just `read_api`). This configures `~/.pypirc` for twine.
     token: ${{ vars.GITLAB_API_READ_TOKEN }}
     project-id: '75984310'
     install-uv: true  # Install uv if not present

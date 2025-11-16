@@ -8,8 +8,13 @@ branding:
 
 inputs:
   token:
-    description: 'GitLab Personal Access Token or Project Access Token with read_api scope'
+    description: 'GitLab Personal Access Token or Project Access Token with read_api scope (for installing packages)'
     required: true
+  
+  upload-token:
+    description: 'GitLab token with write access for publishing packages (optional, only needed for twine upload)'
+    required: false
+    default: ''
   
   gitlab-url:
     description: 'GitLab instance URL (default: https://gitlab.com)'
@@ -137,3 +142,56 @@ runs:
         
         echo ""
         echo "✅ GitLab Package Registry setup complete!"
+    
+    - name: Configure PyPI upload credentials (if upload-token provided)
+      if: inputs.upload-token != ''
+      shell: bash
+      env:
+        UPLOAD_TOKEN: ${{ inputs.upload-token }}
+        GITLAB_URL: ${{ inputs.gitlab-url }}
+        PROJECT_ID: ${{ inputs.project-id }}
+        INDEX_NAME: ${{ inputs.index-name }}
+      run: |
+        echo "🔐 Configuring PyPI upload credentials for twine..."
+        
+        PYPIRC=~/.pypirc
+        
+        if [ -f "$PYPIRC" ]; then
+          echo "⚠️  ~/.pypirc already exists"
+          if grep -q "\[${INDEX_NAME}\]" "$PYPIRC"; then
+            echo "⚠️  Index '${INDEX_NAME}' already configured, skipping"
+          else
+            echo "⚠️  Appending to existing .pypirc"
+            if grep -q "\[distutils\]" "$PYPIRC"; then
+              sed -i "/index-servers/s/$/ ${INDEX_NAME}/" "$PYPIRC"
+            fi
+            
+            {
+              echo ""
+              echo "[${INDEX_NAME}]"
+              echo "repository = ${GITLAB_URL}/api/v4/projects/${PROJECT_ID}/packages/pypi"
+              echo "username = __token__"
+              echo "password = ${UPLOAD_TOKEN}"
+            } >> "$PYPIRC"
+          fi
+        else
+          echo "✅ Creating new .pypirc"
+          {
+            echo "[distutils]"
+            echo "index-servers = ${INDEX_NAME}"
+            echo ""
+            echo "[${INDEX_NAME}]"
+            echo "repository = ${GITLAB_URL}/api/v4/projects/${PROJECT_ID}/packages/pypi"
+            echo "username = __token__"
+            echo "password = ${UPLOAD_TOKEN}"
+          } > "$PYPIRC"
+        fi
+        
+        chmod 600 "$PYPIRC"
+        
+        echo "✅ PyPI upload credentials configured"
+        echo "   Repository: ${INDEX_NAME}"
+        echo "   URL: ${GITLAB_URL}/api/v4/projects/${PROJECT_ID}/packages/pypi"
+        echo ""
+        echo "📤 You can now publish packages with:"
+        echo "   uvx twine upload --repository ${INDEX_NAME} dist/*"
